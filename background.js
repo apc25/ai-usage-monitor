@@ -77,7 +77,12 @@ async function fetchClaude() {
   return {
     fiveHour: pct(data.five_hour && data.five_hour.utilization),
     sevenDay: pct(data.seven_day && data.seven_day.utilization),
-    sevenDaySonnet: pct(data.seven_day_sonnet && data.seven_day_sonnet.utilization)
+    sevenDaySonnet: pct(data.seven_day_sonnet && data.seven_day_sonnet.utilization),
+    resets: {
+      fiveHour: isoToMs(data.five_hour && data.five_hour.resets_at),
+      sevenDay: isoToMs(data.seven_day && data.seven_day.resets_at),
+      sevenDaySonnet: isoToMs(data.seven_day_sonnet && data.seven_day_sonnet.resets_at)
+    }
   };
 }
 
@@ -114,13 +119,29 @@ async function fetchChatGPT() {
   }
   const data = await res.json();
   const rl = data.rate_limit || {};
+  const now = Date.now();
   return {
     fiveHour: pct(rl.primary_window && rl.primary_window.used_percent),
-    sevenDay: pct(rl.secondary_window && rl.secondary_window.used_percent)
+    sevenDay: pct(rl.secondary_window && rl.secondary_window.used_percent),
+    resets: {
+      fiveHour: secondsFromNow(now, rl.primary_window && rl.primary_window.reset_after_seconds),
+      sevenDay: secondsFromNow(now, rl.secondary_window && rl.secondary_window.reset_after_seconds)
+    }
   };
 }
 
 function pct(v) {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return null;
   return Math.max(0, Math.min(100, Number(v)));
+}
+
+function isoToMs(iso) {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : t;
+}
+
+function secondsFromNow(now, secs) {
+  if (secs === null || secs === undefined || Number.isNaN(Number(secs))) return null;
+  return now + Number(secs) * 1000;
 }

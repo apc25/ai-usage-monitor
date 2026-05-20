@@ -18,14 +18,14 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .app {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px;
+  padding: 6px;
   min-height: 100vh;
 }
 
@@ -33,12 +33,12 @@ html, body {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 12px;
+  padding: 8px;
 }
 
 .card h2 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
+  margin: 0 0 10px 0;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -48,7 +48,7 @@ html, body {
   justify-content: space-around;
   align-items: flex-end;
   gap: 8px;
-  height: 180px;
+  height: 170px;
 }
 
 .bar {
@@ -83,22 +83,38 @@ html, body {
 .bar-fill.bad  { background: var(--bad); }
 
 .bar-pct {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
 .bar-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   text-align: center;
   white-space: nowrap;
 }
 
+.resets {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.resets:empty { display: none; }
+.resets .label { color: var(--muted); }
+.resets .value { color: var(--text); text-align: right; }
+
 .error {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--bad);
   min-height: 0;
 }
@@ -120,13 +136,13 @@ footer {
   border-radius: 6px;
   padding: 4px 10px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
 }
 #refresh:hover { background: #2c2c32; }
 #refresh:disabled { opacity: 0.5; cursor: default; }
 
 #updated {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
