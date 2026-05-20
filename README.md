@@ -20,6 +20,28 @@ Chrome 사이드 패널에 Claude / ChatGPT 사용량을 세로 막대그래프�
 5. 확장 목록에서 AI Usage Monitor 옆 핀 아이콘으로 툴바에 고정
 6. 툴바 아이콘 클릭 → 사이드 패널이 우측에 열림
 
+## 새 컴퓨터에 설치
+1. Git 설치 (https://git-scm.com)
+2. 원하는 위치에서 clone:
+   ```
+   git clone https://github.com/apc25/ai-usage-monitor.git
+   ```
+3. 위 "설치" 절차 1~6 그대로 진행 (clone 받은 폴더 선택)
+4. claude.ai / chatgpt.com 에 로그인 (세션 쿠키는 컴퓨터마다 별도)
+
+## 코드 수정 후 동기화
+이 컴퓨터에서 수정 → 다른 컴퓨터에 반영:
+```
+# 이 컴퓨터에서
+git add .
+git commit -m "변경 내용 요약"
+git push
+
+# 다른 컴퓨터에서
+git pull
+```
+push/pull 후에는 `chrome://extensions` 에서 확장 카드의 🔄 새로고침 버튼 누르기.
+
 ## 사전 조건
 - claude.ai 와 chatgpt.com 에 **로그인된 상태**여야 함 (한 번이라도 브라우저에서 로그인 → 세션 쿠키 살아있어야 함)
 - 로그인 끊기면 사이드 패널에 "로그인이 필요합니다" 안내가 뜸
@@ -44,5 +66,8 @@ AI-Usage-Monitor/
 │   ├── icon16.png
 │   ├── icon48.png
 │   └── icon128.png
+├── docs/
+│   └── TROUBLESHOOTING.md  # 사이트 개편 시 endpoint 복구 가이드
+├── .gitignore
 └── README.md
 ```
