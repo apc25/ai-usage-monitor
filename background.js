@@ -1,0 +1,126 @@
+// AI Usage Monitor - background service worker
+// Polls Claude and ChatGPT internal usage endpoints using the browser's
+// existing logged-in session cookies (no API key needed).
+
+const ALARM_NAME = 'ai-usage-refresh';
+const POLL_MINUTES = 5;
+
+// Open the side panel when the toolbar icon is clicked.
+chrome.sidePanel
+  .setPanelBehavior({ openPanelOnActionClick: true })
+  .catch(() => { /* older Chrome — user opens via right-click */ });
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: POLL_MINUTES });
+  refreshAll();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: POLL_MINUTES });
+  refreshAll();
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM_NAME) refreshAll();
+});
+
+// Manual refresh from the side panel.
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg && msg.type === 'refresh') {
+    refreshAll().then((data) => sendResponse(data));
+    return true; // async response
+  }
+  if (msg && msg.type === 'get-cached') {
+    chrome.storage.local.get(['usage'], (r) => sendResponse(r.usage || null));
+    return true;
+  }
+});
+
+async function refreshAll() {
+  const [claude, chatgpt] = await Promise.all([
+    fetchClaude().catch((e) => ({ error: e.message })),
+    fetchChatGPT().catch((e) => ({ error: e.message }))
+  ]);
+  const usage = { claude, chatgpt, updatedAt: Date.now() };
+  await chrome.storage.local.set({ usage });
+  // Notify any open side panel.
+  chrome.runtime.sendMessage({ type: 'usage-updated', usage }).catch(() => {});
+  return usage;
+}
+
+// --- Claude ---------------------------------------------------------------
+// Need the organization_id first. claude.ai exposes the list at
+// /api/organizations (uses the session cookie automatically).
+async function fetchClaude() {
+  const orgsRes = await fetch('https://claude.ai/api/organizations', {
+    credentials: 'include',
+    headers: { 'Accept': 'application/json' }
+  });
+  if (!orgsRes.ok) {
+    if (orgsRes.status === 401 || orgsRes.status === 403) {
+      return { error: 'claude.ai 로그인이 필요합니다' };
+    }
+    throw new Error(`organizations HTTP ${orgsRes.status}`);
+  }
+  const orgs = await orgsRes.json();
+  if (!Array.isArray(orgs) || orgs.length === 0) {
+    return { error: 'organization을 찾을 수 없습니다' };
+  }
+  const orgId = orgs[0].uuid || orgs[0].id;
+  const usageRes = await fetch(
+    `https://claude.ai/api/organizations/${orgId}/usage`,
+    { credentials: 'include', headers: { 'Accept': 'application/json' } }
+  );
+  if (!usageRes.ok) throw new Error(`usage HTTP ${usageRes.status}`);
+  const data = await usageRes.json();
+
+  return {
+    fiveHour: pct(data.five_hour && data.five_hour.utilization),
+    sevenDay: pct(data.seven_day && data.seven_day.utilization),
+    sevenDaySonnet: pct(data.seven_day_sonnet && data.seven_day_sonnet.utilization)
+  };
+}
+
+// --- ChatGPT --------------------------------------------------------------
+// wham/usage requires Authorization: Bearer <accessToken>. The cookie alone
+// returns 401. The token is exposed at /api/auth/session for logged-in users.
+async function fetchChatGPT() {
+  const sessionRes = await fetch('https://chatgpt.com/api/auth/session', {
+    credentials: 'include',
+    headers: { 'Accept': 'application/json' }
+  });
+  if (!sessionRes.ok) {
+    if (sessionRes.status === 401 || sessionRes.status === 403) {
+      return { error: 'chatgpt.com 로그인이 필요합니다' };
+    }
+    throw new Error(`auth/session HTTP ${sessionRes.status}`);
+  }
+  const session = await sessionRes.json();
+  const token = session && session.accessToken;
+  if (!token) return { error: 'chatgpt.com 로그인이 필요합니다' };
+
+  const res = await fetch('https://chatgpt.com/backend-api/wham/usage', {
+    credentials: 'include',
+    headers: {
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${token}`
+    }
+  });
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      return { error: 'chatgpt.com 로그인이 필요합니다' };
+    }
+    throw new Error(`wham/usage HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const rl = data.rate_limit || {};
+  return {
+    fiveHour: pct(rl.primary_window && rl.primary_window.used_percent),
+    sevenDay: pct(rl.secondary_window && rl.secondary_window.used_percent)
+  };
+}
+
+function pct(v) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return null;
+  return Math.max(0, Math.min(100, Number(v)));
+}
