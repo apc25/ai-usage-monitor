@@ -74,14 +74,24 @@ async function fetchClaude() {
   if (!usageRes.ok) throw new Error(`usage HTTP ${usageRes.status}`);
   const data = await usageRes.json();
 
+  // The weekly model-scoped limit (formerly seven_day_sonnet, now "Fable")
+  // moved into the `limits` array. Pick the scoped weekly entry and use the
+  // display_name the API returns so the label follows any future rename.
+  const scoped = Array.isArray(data.limits)
+    ? data.limits.find((l) => l && l.kind === 'weekly_scoped')
+    : null;
+
   return {
     fiveHour: pct(data.five_hour && data.five_hour.utilization),
     sevenDay: pct(data.seven_day && data.seven_day.utilization),
-    sevenDaySonnet: pct(data.seven_day_sonnet && data.seven_day_sonnet.utilization),
+    sevenDaySonnet: pct(scoped && scoped.percent),
+    sevenDaySonnetLabel: scoped && scoped.scope && scoped.scope.model
+      ? scoped.scope.model.display_name
+      : null,
     resets: {
       fiveHour: isoToMs(data.five_hour && data.five_hour.resets_at),
       sevenDay: isoToMs(data.seven_day && data.seven_day.resets_at),
-      sevenDaySonnet: isoToMs(data.seven_day_sonnet && data.seven_day_sonnet.resets_at)
+      sevenDaySonnet: isoToMs(scoped && scoped.resets_at)
     }
   };
 }

@@ -8,7 +8,8 @@ Chrome 사이드 패널에 Claude / ChatGPT 사용량을 세로 막대그래프�
 - 데이터는 로컬(chrome.storage.local)에만 저장, 외부 전송 없음
 
 ## 표시 항목
-- **Claude**: 5시간 / 7일 전체 / 7일 Sonnet
+- **Claude**: 5시간 / 7일 전체 / 7일 model-scoped
+  - 세 번째 막대는 주간 model-scoped 한도(`limits[].weekly_scoped`). 라벨은 API가 주는 `scope.model.display_name`을 그대로 사용 → Anthropic이 명칭을 바꾸면(예: Sonnet↔Fable) 다음 자동 갱신 때 코드 수정 없이 따라감
 - **ChatGPT**: 5시간(primary) / 7일(secondary)
 - 색상: ~70% 초록, 70~90% 노랑, 90%+ 빨강
 
@@ -42,13 +43,17 @@ git pull
 ```
 push/pull 후에는 `chrome://extensions` 에서 확장 카드의 🔄 새로고침 버튼 누르기.
 
+> `background.js`(서비스 워커)를 수정한 경우 🔄 만으로는 옛 코드가 캐시돼 반영이 안 될 수 있음.
+> 이땐 확장을 **제거 후 "압축해제된 확장 프로그램 로드"로 재설치**하면 확실히 새 코드로 올라옴
+> (오래된 `chrome.storage.local` 캐시도 함께 초기화됨).
+
 ## 사전 조건
 - claude.ai 와 chatgpt.com 에 **로그인된 상태**여야 함 (한 번이라도 브라우저에서 로그인 → 세션 쿠키 살아있어야 함)
 - 로그인 끊기면 사이드 패널에 "로그인이 필요합니다" 안내가 뜸
 
 ## 주의사항
 - 두 endpoint 모두 **비공식 내부 API**입니다. 사이트 개편 시 깨질 수 있음
-- 정액제(Claude Pro/Max, ChatGPT Plus/Pro) 기준으로 만들어졌고, 응답 스키마는 2026-05 기준
+- 정액제(Claude Pro/Max, ChatGPT Plus/Pro) 기준으로 만들어졌고, 응답 스키마는 2026-07 기준 (Claude usage API의 `seven_day_sonnet` 필드가 폐기되고 `limits[].weekly_scoped`로 이동)
 - claude.ai/chatgpt.com 약관상 자동화 호출이 명시적으로 금지된 것은 아니지만, 과도한 폴링은 피하세요 (기본 5분 간격 유지 권장)
 
 ## 폴링 주기 변경

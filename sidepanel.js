@@ -6,8 +6,17 @@ let lastUsage = null;
 const BAR_LABELS = {
   fiveHour: '5h',
   sevenDay: '7d',
-  sevenDaySonnet: '7d Son'
+  sevenDaySonnet: '7d Fable'
 };
+
+// Per-key label override supplied by the API (e.g. the weekly model-scoped
+// limit's display_name). Falls back to BAR_LABELS when absent.
+function barLabel(key, data) {
+  if (key === 'sevenDaySonnet' && data && data.sevenDaySonnetLabel) {
+    return `7d ${data.sevenDaySonnetLabel}`;
+  }
+  return BAR_LABELS[key];
+}
 
 function colorClass(pct) {
   if (pct >= 90) return 'bad';
@@ -27,8 +36,9 @@ function formatRelative(targetMs) {
   return '곧';
 }
 
-function paintResets(elId, resets) {
+function paintResets(elId, data) {
   const el = document.getElementById(elId);
+  const resets = data && data.resets;
   if (!resets) { el.innerHTML = ''; return; }
   const rows = [];
   for (const key of Object.keys(BAR_LABELS)) {
@@ -36,7 +46,7 @@ function paintResets(elId, resets) {
     const ms = resets[key];
     if (!ms) continue;
     rows.push(
-      `<div class="label">${BAR_LABELS[key]} ↻</div>` +
+      `<div class="label">${barLabel(key, data)} ↻</div>` +
       `<div class="value">${formatRelative(ms)}</div>`
     );
   }
@@ -65,6 +75,8 @@ function paintCard(cardId, errId, data) {
     const v = data[key];
     const fill = $('.bar-fill', bar);
     const label = $('.bar-pct', bar);
+    const nameEl = $('.bar-label', bar);
+    if (nameEl) nameEl.textContent = barLabel(key, data);
     if (v === null || v === undefined) {
       fill.style.height = '0%';
       fill.className = 'bar-fill';
@@ -82,8 +94,8 @@ function paint(usage) {
   lastUsage = usage;
   paintCard('card-claude', 'error-claude', usage.claude);
   paintCard('card-chatgpt', 'error-chatgpt', usage.chatgpt);
-  paintResets('resets-claude', usage.claude && !usage.claude.error ? usage.claude.resets : null);
-  paintResets('resets-chatgpt', usage.chatgpt && !usage.chatgpt.error ? usage.chatgpt.resets : null);
+  paintResets('resets-claude', usage.claude && !usage.claude.error ? usage.claude : null);
+  paintResets('resets-chatgpt', usage.chatgpt && !usage.chatgpt.error ? usage.chatgpt : null);
   const ts = usage.updatedAt ? new Date(usage.updatedAt) : null;
   $('#updated').textContent = ts
     ? ts.toLocaleTimeString('ko-KR', { hour12: false })
@@ -93,8 +105,8 @@ function paint(usage) {
 // Tick relative times every minute without hitting the API.
 setInterval(() => {
   if (!lastUsage) return;
-  paintResets('resets-claude', lastUsage.claude && !lastUsage.claude.error ? lastUsage.claude.resets : null);
-  paintResets('resets-chatgpt', lastUsage.chatgpt && !lastUsage.chatgpt.error ? lastUsage.chatgpt.resets : null);
+  paintResets('resets-claude', lastUsage.claude && !lastUsage.claude.error ? lastUsage.claude : null);
+  paintResets('resets-chatgpt', lastUsage.chatgpt && !lastUsage.chatgpt.error ? lastUsage.chatgpt : null);
 }, 60_000);
 
 async function refresh() {
