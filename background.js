@@ -4,6 +4,7 @@
 
 const ALARM_NAME = 'ai-usage-refresh';
 const POLL_MINUTES = 5;
+const WIDGET_HOST = 'com.apc25.ai_usage_widget';
 
 // Open the side panel when the toolbar icon is clicked.
 chrome.sidePanel
@@ -23,6 +24,37 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) refreshAll();
 });
+
+// --- Desktop widget (AI-Usage-Widget) --------------------------------------
+// Optional native messaging bridge to the taskbar widget. An open port also
+// keeps this service worker alive, so widget refresh requests arrive at once.
+// If the widget isn't installed the port just disconnects; we retry on the
+// next refresh.
+let widgetPort = null;
+
+function connectWidget() {
+  if (widgetPort) return;
+  widgetPort = chrome.runtime.connectNative(WIDGET_HOST);
+  widgetPort.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'refresh') refreshAll();
+  });
+  widgetPort.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError; // host missing or exited
+    widgetPort = null;
+  });
+  chrome.storage.local.get(['usage'], (r) => { if (r.usage) sendToWidget(r.usage); });
+}
+
+function sendToWidget(usage) {
+  if (!widgetPort) return;
+  try {
+    widgetPort.postMessage({ type: 'usage', usage });
+  } catch (e) {
+    widgetPort = null;
+  }
+}
+
+connectWidget();
 
 // Manual refresh from the side panel.
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -45,6 +77,8 @@ async function refreshAll() {
   await chrome.storage.local.set({ usage });
   // Notify any open side panel.
   chrome.runtime.sendMessage({ type: 'usage-updated', usage }).catch(() => {});
+  connectWidget();
+  sendToWidget(usage);
   return usage;
 }
 

@@ -13,6 +13,13 @@ Chrome 사이드 패널에 Claude / ChatGPT 사용량을 세로 막대그래프�
 - **ChatGPT**: 5시간(primary) / 7일(secondary)
 - 색상: ~70% 초록, 70~90% 노랑, 90%+ 빨강
 
+## 데스크톱 위젯 연동 (선택)
+[AI-Usage-Widget](https://github.com/apc25/ai-usage-widget)를 설치하면 같은 데이터가 Windows 작업표시줄 위젯에도 표시됨.
+- 확장이 가져온 결과를 사이드 패널과 위젯에 동시에 넘김 → 사이트 호출은 지금과 같은 5분마다 1회
+- 위젯 우클릭 "새로고침"이 이 확장의 갱신을 바로 실행 (30초에 1회 제한)
+- Chrome native messaging(`nativeMessaging` 권한, host 이름 `com.apc25.ai_usage_widget`)으로 연결
+- 위젯이 설치돼 있지 않으면 연결만 조용히 실패하고 확장은 그대로 동작
+
 ## 설치
 1. Chrome 주소창에 `chrome://extensions` 입력
 2. 우측 상단 **개발자 모드** 켜기
