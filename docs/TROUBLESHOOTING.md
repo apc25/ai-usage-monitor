@@ -113,6 +113,22 @@ fetch('https://chatgpt.com/api/auth/session',{credentials:'include'}).then(r=>r.
 2. AI Usage Monitor 카드의 🔄 새로고침 아이콘 클릭
 3. 사이드 패널 다시 열기
 
+### 🔄 로 반영이 안 될 때 — 삭제 후 다시 로드
+`background.js`(서비스 워커)나 `manifest.json`(권한)을 바꾼 뒤에는 🔄 만으로 옛 코드가 계속 돌 수 있음.
+실제로 두 번 겪음: `background.js` 수정 때, `nativeMessaging` 권한 추가 때(데스크톱 위젯에 "Chrome 연결 안 됨"이 계속 뜸).
+삭제 후 다시 로드하면 해결됨.
+
+1. `chrome://extensions` → AI Usage Monitor 카드의 **삭제** → 확인 창에서 다시 **삭제**
+2. 오른쪽 위 **개발자 모드**가 켜져 있는지 확인
+3. 왼쪽 위 **압축해제된 확장 프로그램을 로드합니다** → 이 저장소 폴더(`AI-Usage-Monitor`) 자체를 선택
+4. 툴바 고정이 풀리므로 퍼즐 아이콘 → AI Usage Monitor 핀 다시 클릭
+
+알아둘 점:
+- 같은 폴더를 다시 로드하면 확장 ID가 그대로라서 데스크톱 위젯을 다시 설치할 필요 없음. 압축해제 확장의 ID는 폴더 경로에서 정해지기 때문
+- 다른 폴더에서 로드했거나 ID가 바뀌었으면 AI-Usage-Widget의 `install.ps1`을 다시 실행
+- claude.ai·chatgpt.com 로그인은 브라우저에 있어서 유지됨. 확장에 저장된 마지막 사용량(`chrome.storage.local`)만 지워지고 바로 다시 가져옴
+- 반영 여부 확인: 서비스 워커 Console에서 새 코드의 동작을 보거나, 위젯 연동이면 위젯이 흐린 상태에서 선명해지는지 봄
+
 ## Claude에게 도움 요청 시 첨부할 정보
 새 세션에서 이 확장 관련 도움이 필요하면 아래를 보낼 것:
 1. 이 문서 파일 전체

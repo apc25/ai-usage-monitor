@@ -50,9 +50,9 @@ git pull
 ```
 push/pull 후에는 `chrome://extensions` 에서 확장 카드의 🔄 새로고침 버튼 누르기.
 
-> `background.js`(서비스 워커)를 수정한 경우 🔄 만으로는 옛 코드가 캐시돼 반영이 안 될 수 있음.
+> `background.js`(서비스 워커)나 `manifest.json`(권한)을 수정한 경우 🔄 만으로는 옛 코드가 캐시돼 반영이 안 될 수 있음.
 > 이땐 확장을 **제거 후 "압축해제된 확장 프로그램 로드"로 재설치**하면 확실히 새 코드로 올라옴
-> (오래된 `chrome.storage.local` 캐시도 함께 초기화됨).
+> (오래된 `chrome.storage.local` 캐시도 함께 초기화됨). 순서는 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)의 "🔄 로 반영이 안 될 때".
 
 ## 사전 조건
 - claude.ai 와 chatgpt.com 에 **로그인된 상태**여야 함 (한 번이라도 브라우저에서 로그인 → 세션 쿠키 살아있어야 함)
