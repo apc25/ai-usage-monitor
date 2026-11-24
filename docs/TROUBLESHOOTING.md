@@ -13,6 +13,26 @@ Chrome 확장 "AI Usage Monitor" 의 동작 원리와 사이트 개편 시 복�
 - `icons/` — 막대 모티프 아이콘 16/48/128
 - `README.md` — 설치 안내
 
+## 동작 방식과 설정
+- 브라우저에 이미 로그인된 세션 쿠키를 사용해 claude.ai / chatgpt.com 의 내부 사용량 API를 호출
+- 5분마다 자동 갱신 + 수동 새로고침 버튼
+- 데이터는 로컬(chrome.storage.local)에만 저장, 외부 전송 없음
+- 사전 조건: claude.ai 와 chatgpt.com 에 로그인된 상태(세션 쿠키가 살아 있어야 함). 로그인이 끊기면 사이드 패널에 "로그인이 필요합니다" 안내가 뜸
+- 폴링 주기 변경: `background.js` 상단의 `POLL_MINUTES` 값을 수정 후 `chrome://extensions` 에서 새로고침. 약관상 자동화 호출이 명시적으로 금지된 것은 아니지만 과도한 폴링은 피할 것(기본 5분 간격 유지 권장)
+
+표시 항목:
+- **Claude**: 5시간 / 7일 전체 / 7일 model-scoped
+  - 세 번째 막대는 주간 model-scoped 한도(`limits[].weekly_scoped`). 라벨은 API가 주는 `scope.model.display_name`을 그대로 사용 → Anthropic이 명칭을 바꾸면(예: Sonnet↔Fable) 다음 자동 갱신 때 코드 수정 없이 따라감
+- **ChatGPT**: 5시간(primary) / 7일(secondary)
+- 색상: ~70% 초록, 70~90% 노랑, 90%+ 빨강
+- 정액제(Claude Pro/Max, ChatGPT Plus/Pro) 기준. 응답 스키마는 2026-07 기준 (Claude usage API의 `seven_day_sonnet` 필드가 폐기되고 `limits[].weekly_scoped`로 이동)
+
+데스크톱 위젯([AI-Usage-Widget](https://github.com/apc25/ai-usage-widget)) 연동:
+- 확장이 가져온 결과를 사이드 패널과 위젯에 동시에 넘김 → 사이트 호출은 지금과 같은 5분마다 1회
+- 위젯 우클릭 "새로고침"이 이 확장의 갱신을 바로 실행 (30초에 1회 제한)
+- Chrome native messaging(`nativeMessaging` 권한, host 이름 `com.apc25.ai_usage_widget`)으로 연결
+- 위젯이 설치돼 있지 않으면 연결만 조용히 실패하고 확장은 그대로 동작
+
 ## 사용 중인 endpoint
 
 ### Claude
