@@ -4,7 +4,7 @@ Chrome 확장 "AI Usage Monitor" 의 동작 원리와 사이트 개편 시 복�
 2026-05-20 작성. Claude(Pro/Max) + ChatGPT(Plus/Pro) 정액제 기준.
 
 ## 프로젝트 위치
-`C:\Users\USER\Desktop\AI-Usage-Monitor\`
+`<확장 폴더>` — `git clone`으로 받은 `AI-Usage-Monitor` 폴더. `chrome://extensions`에서 압축해제 확장으로 로드한 폴더와 같다.
 
 파일 구조:
 - `manifest.json` — MV3 + Side Panel + permissions
