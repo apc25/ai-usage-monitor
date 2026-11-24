@@ -2,6 +2,10 @@
 
 Chrome 사이드 패널에 Claude / ChatGPT 사용량을 세로 막대그래프로 표시하는 비공식 확장.
 
+<img src="docs/images/sidepanel.png" alt="AI Usage Monitor 사이드 패널 화면" width="320">
+
+사이드 패널 화면(숫자는 예시 값). 막대마다 사용률, 카드 아래에 리셋까지 남은 시간, 맨 아래에 새로고침 버튼과 마지막 갱신 시각 표시.
+
 ## 동작 방식
 - 브라우저에 이미 로그인된 세션 쿠키를 사용해 claude.ai / chatgpt.com 의 내부 사용량 API를 호출
 - 5분마다 자동 갱신 + 수동 새로고침 버튼
@@ -15,6 +19,8 @@ Chrome 사이드 패널에 Claude / ChatGPT 사용량을 세로 막대그래프�
 
 ## 데스크톱 위젯 연동 (선택)
 [AI-Usage-Widget](https://github.com/apc25/ai-usage-widget)를 설치하면 같은 데이터가 Windows 작업표시줄 위젯에도 표시됨.
+
+![작업표시줄 왼쪽에 붙은 AI Usage Widget (숫자는 예시 값)](docs/images/widget-taskbar.png)
 - 확장이 가져온 결과를 사이드 패널과 위젯에 동시에 넘김 → 사이트 호출은 지금과 같은 5분마다 1회
 - 위젯 우클릭 "새로고침"이 이 확장의 갱신을 바로 실행 (30초에 1회 제한)
 - Chrome native messaging(`nativeMessaging` 권한, host 이름 `com.apc25.ai_usage_widget`)으로 연결
@@ -79,7 +85,8 @@ AI-Usage-Monitor/
 │   ├── icon48.png
 │   └── icon128.png
 ├── docs/
-│   └── TROUBLESHOOTING.md  # 사이트 개편 시 endpoint 복구 가이드
+│   ├── TROUBLESHOOTING.md  # 사이트 개편 시 endpoint 복구 가이드
+│   └── images/             # README 화면 이미지 (예시 값)
 ├── .gitignore
 ├── LICENSE
 └── README.md
