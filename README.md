@@ -81,5 +81,13 @@ AI-Usage-Monitor/
 ├── docs/
 │   └── TROUBLESHOOTING.md  # 사이트 개편 시 endpoint 복구 가이드
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
+
+## License
+MIT License — [LICENSE](LICENSE)
+
+Copyright (c) 2026 apc25
+
+저장소 전체(코드, 문서, 아이콘)에 적용된다. 제3자 자료는 포함돼 있지 않다.
