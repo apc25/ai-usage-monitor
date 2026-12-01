@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AI Usage Monitor",
   "version": "0.1.0",
-  "description": "Claude and ChatGPT usage limits at a glance, in a side panel.",
+  "description": "Claude, ChatGPT, and Gemini usage limits at a glance, in a side panel.",
   "permissions": [
     "sidePanel",
     "storage",
@@ -12,7 +12,8 @@
   ],
   "host_permissions": [
     "https://claude.ai/*",
-    "https://chatgpt.com/*"
+    "https://chatgpt.com/*",
+    "https://gemini.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"

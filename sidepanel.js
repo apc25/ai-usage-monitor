@@ -89,13 +89,22 @@ function paintCard(cardId, errId, data) {
   });
 }
 
+const PROVIDERS = ['claude', 'chatgpt', 'gemini'];
+
+function paintAllResets(usage) {
+  for (const id of PROVIDERS) {
+    const data = usage[id];
+    paintResets(`resets-${id}`, data && !data.error ? data : null);
+  }
+}
+
 function paint(usage) {
   if (!usage) return;
   lastUsage = usage;
-  paintCard('card-claude', 'error-claude', usage.claude);
-  paintCard('card-chatgpt', 'error-chatgpt', usage.chatgpt);
-  paintResets('resets-claude', usage.claude && !usage.claude.error ? usage.claude : null);
-  paintResets('resets-chatgpt', usage.chatgpt && !usage.chatgpt.error ? usage.chatgpt : null);
+  for (const id of PROVIDERS) {
+    paintCard(`card-${id}`, `error-${id}`, usage[id]);
+  }
+  paintAllResets(usage);
   const ts = usage.updatedAt ? new Date(usage.updatedAt) : null;
   $('#updated').textContent = ts
     ? ts.toLocaleTimeString('ko-KR', { hour12: false })
@@ -105,8 +114,7 @@ function paint(usage) {
 // Tick relative times every minute without hitting the API.
 setInterval(() => {
   if (!lastUsage) return;
-  paintResets('resets-claude', lastUsage.claude && !lastUsage.claude.error ? lastUsage.claude : null);
-  paintResets('resets-chatgpt', lastUsage.chatgpt && !lastUsage.chatgpt.error ? lastUsage.chatgpt : null);
+  paintAllResets(lastUsage);
 }, 60_000);
 
 async function refresh() {

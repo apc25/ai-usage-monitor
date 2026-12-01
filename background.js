@@ -1,10 +1,19 @@
 // AI Usage Monitor - background service worker
-// Polls Claude and ChatGPT internal usage endpoints using the browser's
+// Polls Claude, ChatGPT, and Gemini internal usage endpoints using the browser's
 // existing logged-in session cookies (no API key needed).
 
 const ALARM_NAME = 'ai-usage-refresh';
 const POLL_MINUTES = 5;
 const WIDGET_HOST = 'com.apc25.ai_usage_widget';
+
+// Personal settings live in config.local.js (git-ignored, optional).
+// See config.local.example.js; without it the defaults below apply.
+try {
+  importScripts('config.local.js');
+} catch (e) {
+  // no local config
+}
+const GEMINI_AUTH_USER = Math.max(0, Math.trunc(Number(self.GEMINI_AUTH_USER) || 0));
 
 // Open the side panel when the toolbar icon is clicked.
 chrome.sidePanel
@@ -69,11 +78,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 async function refreshAll() {
-  const [claude, chatgpt] = await Promise.all([
+  const [claude, chatgpt, gemini] = await Promise.all([
     fetchClaude().catch((e) => ({ error: e.message })),
-    fetchChatGPT().catch((e) => ({ error: e.message }))
+    fetchChatGPT().catch((e) => ({ error: e.message })),
+    fetchGemini().catch((e) => ({ error: e.message }))
   ]);
-  const usage = { claude, chatgpt, updatedAt: Date.now() };
+  const usage = { claude, chatgpt, gemini, updatedAt: Date.now() };
   await chrome.storage.local.set({ usage });
   // Notify any open side panel.
   chrome.runtime.sendMessage({ type: 'usage-updated', usage }).catch(() => {});
@@ -170,6 +180,87 @@ async function fetchChatGPT() {
     resets: {
       fiveHour: secondsFromNow(now, rl.primary_window && rl.primary_window.reset_after_seconds),
       sevenDay: secondsFromNow(now, rl.secondary_window && rl.secondary_window.reset_after_seconds)
+    }
+  };
+}
+
+// --- Gemini ---------------------------------------------------------------
+// gemini.google.com/usage fetches quota pools via a persisted GraphQL query
+// using the browser's existing Google session cookies.
+const GEMINI_USAGE_SIGNATURE = '2/dWbCvkVB0X16r9NPnxifeOAAqdCqMf0xeWvau9yPy7g=';
+const GEMINI_USAGE_VARIABLES = JSON.stringify({
+  g1Request: { entrypoints: ['GEMINI_USAGE_SETTINGS_UPGRADE_BANNER'] },
+  workspaceRequest: { recommendationsForSurfaceRequests: [] }
+});
+
+async function fetchGemini() {
+  const authPrefix = GEMINI_AUTH_USER > 0 ? `/u/${GEMINI_AUTH_USER}` : '';
+  const loginError = { error: `gemini.google.com${authPrefix} 로그인이 필요합니다` };
+  const url =
+    `https://gemini.google.com${authPrefix}/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery` +
+    `?query_signature=${encodeURIComponent(GEMINI_USAGE_SIGNATURE)}` +
+    `&variables=${encodeURIComponent(GEMINI_USAGE_VARIABLES)}`;
+  const res = await fetch(url, {
+    credentials: 'include',
+    redirect: 'manual',
+    headers: { 'Accept': 'application/json' }
+  });
+  if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {
+    return loginError;
+  }
+  if (!res.ok) {
+    throw new Error(`executeQuery HTTP ${res.status}`);
+  }
+  const text = await res.text();
+  if (text.trimStart().startsWith('<')) {
+    return loginError;
+  }
+
+  let results;
+  try {
+    // Strip Google's anti-XSSI prefix )]}' before parsing.
+    results = JSON.parse(text.trim().replace(/^\)\]\}'\s*/, ''));
+  } catch {
+    throw new Error('Gemini 응답 파싱에 실패했습니다');
+  }
+  const viewerEntry = Array.isArray(results)
+    ? results.find((r) => r && r.data && Object.prototype.hasOwnProperty.call(r.data, 'viewer'))
+    : null;
+  if (!viewerEntry) {
+    throw new Error('Gemini 응답 형식이 변경되었습니다');
+  }
+  if (viewerEntry.data.viewer === null) {
+    return loginError;
+  }
+  const pools = viewerEntry.data.viewer.rpcs &&
+    viewerEntry.data.viewer.rpcs.getUsageInfo &&
+    viewerEntry.data.viewer.rpcs.getUsageInfo.pools;
+  if (!Array.isArray(pools)) {
+    throw new Error('Gemini 응답 형식이 변경되었습니다');
+  }
+
+  const readPool = (type) => {
+    const pool = pools.find((p) => p && p.poolType === type);
+    const rawPct = pool && pool.percentageUsed;
+    const used = typeof rawPct === 'number' && Number.isFinite(rawPct) && rawPct >= 0
+      ? pct(rawPct * 100)
+      : null;
+    const resetAt = isoToMs(pool && pool.gxu && pool.gxu.windowRefreshesAt);
+    return { used, resetAt };
+  };
+
+  const fiveHour = readPool('GXU_FIVE_HOURLY');
+  const sevenDay = readPool('GXU_WEEKLY');
+  if (fiveHour.used === null && sevenDay.used === null) {
+    return { error: '사용량 한도 정보를 찾을 수 없습니다' };
+  }
+
+  return {
+    fiveHour: fiveHour.used,
+    sevenDay: sevenDay.used,
+    resets: {
+      fiveHour: fiveHour.resetAt,
+      sevenDay: sevenDay.resetAt
     }
   };
 }
